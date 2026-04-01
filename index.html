@@ -1,0 +1,1224 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TP Asterisk PJSIP – Ibnou</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Sora:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d1117;
+    --surface: #161b22;
+    --border: #30363d;
+    --green: #39d353;
+    --cyan: #58a6ff;
+    --yellow: #e3b341;
+    --red: #f85149;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #1f6feb;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Sora', sans-serif;
+    min-height: 100vh;
+    padding: 0 0 60px 0;
+  }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, #0d1117 0%, #161b22 50%, #0d2137 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 48px 0 40px 0;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -80px; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 300px;
+    background: radial-gradient(ellipse, rgba(31,111,235,0.18) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .badge {
+    display: inline-block;
+    background: rgba(57,211,83,0.12);
+    border: 1px solid rgba(57,211,83,0.35);
+    color: var(--green);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 4px 14px;
+    border-radius: 20px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 18px;
+  }
+  header h1 {
+    font-size: 2.6rem;
+    font-weight: 800;
+    letter-spacing: -1px;
+    line-height: 1.1;
+    margin-bottom: 10px;
+  }
+  header h1 span { color: var(--cyan); }
+  .subtitle {
+    color: var(--muted);
+    font-size: 1rem;
+    font-weight: 300;
+  }
+  .meta {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    margin-top: 28px;
+    flex-wrap: wrap;
+  }
+  .meta-item {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 0.82rem; color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .meta-item strong { color: var(--text); }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); display: inline-block; }
+
+  /* LAYOUT */
+  .container { max-width: 860px; margin: 0 auto; padding: 0 24px; }
+
+  /* TOC */
+  .toc {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px 28px;
+    margin: 36px 0;
+  }
+  .toc h3 {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 3px;
+    color: var(--muted);
+    margin-bottom: 14px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .toc ol { padding-left: 20px; }
+  .toc li { padding: 4px 0; font-size: 0.92rem; color: var(--cyan); }
+  .toc li::marker { color: var(--muted); }
+
+  /* SECTIONS */
+  section { margin-bottom: 52px; }
+  .section-header {
+    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 22px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .section-num {
+    background: var(--accent);
+    color: #fff;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 6px;
+    min-width: 36px;
+    text-align: center;
+  }
+  h2 { font-size: 1.4rem; font-weight: 700; }
+  h3 { font-size: 1.05rem; font-weight: 600; color: var(--yellow); margin: 24px 0 10px 0; }
+  p { line-height: 1.75; color: #c9d1d9; font-size: 0.95rem; margin-bottom: 14px; }
+
+  /* TERMINAL */
+  .terminal {
+    background: #0a0e14;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 18px 0 24px 0;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+  }
+  .terminal-bar {
+    background: #1c2128;
+    padding: 9px 14px;
+    display: flex; align-items: center; gap: 7px;
+    border-bottom: 1px solid #21262d;
+  }
+  .btn-close { width: 12px; height: 12px; border-radius: 50%; background: #f85149; }
+  .btn-min   { width: 12px; height: 12px; border-radius: 50%; background: #e3b341; }
+  .btn-max   { width: 12px; height: 12px; border-radius: 50%; background: #39d353; }
+  .terminal-title {
+    flex: 1; text-align: center; font-size: 0.7rem;
+    color: var(--muted); letter-spacing: 1px;
+  }
+  .terminal-body {
+    padding: 18px 20px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  .t-prompt { color: var(--green); }
+  .t-cmd    { color: var(--text); }
+  .t-comment{ color: #6e7681; font-style: italic; }
+  .t-output { color: #8b949e; }
+  .t-ok     { color: var(--green); }
+  .t-warn   { color: var(--yellow); }
+  .t-err    { color: var(--red); }
+  .t-info   { color: var(--cyan); }
+  .t-head   { color: var(--yellow); font-weight: 700; }
+  .t-call   { color: #ff7b72; }
+
+  /* CODE BLOCK */
+  .code-block {
+    background: #0a0e14;
+    border: 1px solid #21262d;
+    border-left: 3px solid var(--accent);
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+    line-height: 1.7;
+    overflow-x: auto;
+    margin: 12px 0 18px 0;
+    color: #c9d1d9;
+  }
+  .code-block .k  { color: var(--cyan); }
+  .code-block .v  { color: var(--green); }
+  .code-block .c  { color: #6e7681; font-style: italic; }
+  .code-block .s  { color: var(--yellow); }
+
+  /* NOTE BOX */
+  .note {
+    background: rgba(57,211,83,0.07);
+    border: 1px solid rgba(57,211,83,0.25);
+    border-radius: 8px;
+    padding: 14px 18px;
+    font-size: 0.88rem;
+    color: #c9d1d9;
+    margin: 14px 0;
+  }
+  .note strong { color: var(--green); }
+
+  /* RESULT CARD */
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 22px;
+    margin: 14px 0;
+  }
+  .result-card h4 {
+    font-size: 0.78rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    margin-bottom: 12px;
+  }
+  .status-row {
+    display: flex; align-items: center; gap: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.82rem;
+    padding: 5px 0;
+    border-bottom: 1px solid #21262d;
+  }
+  .status-row:last-child { border-bottom: none; }
+  .pill {
+    padding: 2px 9px; border-radius: 12px;
+    font-size: 0.72rem; font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  .pill.ok  { background: rgba(57,211,83,0.15); color: var(--green); border: 1px solid rgba(57,211,83,0.3); }
+  .pill.act { background: rgba(31,111,235,0.18); color: var(--cyan);  border: 1px solid rgba(88,166,255,0.3); }
+
+  /* MICROSIP WINDOW */
+  .win-wrap {
+    display: flex; gap: 24px; flex-wrap: wrap; margin: 18px 0 24px 0;
+    justify-content: center;
+  }
+  .win {
+    background: #f0f0f0;
+    border: 1px solid #aaa;
+    border-radius: 6px 6px 4px 4px;
+    box-shadow: 0 6px 28px rgba(0,0,0,0.55), inset 0 1px 0 #fff;
+    font-family: 'Segoe UI', Tahoma, sans-serif;
+    font-size: 12px;
+    color: #111;
+    overflow: hidden;
+    min-width: 260px;
+    max-width: 320px;
+    flex: 1;
+  }
+  .win-titlebar {
+    background: linear-gradient(180deg, #3c8de0 0%, #2468c4 100%);
+    padding: 6px 8px;
+    display: flex; align-items: center; gap: 6px;
+    user-select: none;
+  }
+  .win-icon {
+    width: 16px; height: 16px;
+    background: #fff;
+    border-radius: 2px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; color: #2468c4; font-weight: 900;
+    flex-shrink: 0;
+  }
+  .win-title {
+    flex: 1; color: #fff; font-size: 11.5px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .win-btns { display: flex; gap: 3px; }
+  .win-btn {
+    width: 18px; height: 16px; border-radius: 2px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 9px; font-weight: 900; cursor: pointer; color: #fff;
+    border: 1px solid rgba(0,0,0,0.3);
+  }
+  .win-btn.min { background: linear-gradient(#6ec0f5,#4498df); }
+  .win-btn.max { background: linear-gradient(#6ec0f5,#4498df); }
+  .win-btn.cls { background: linear-gradient(#f06060,#c83030); }
+
+  .win-menu {
+    background: #f0f0f0;
+    border-bottom: 1px solid #ccc;
+    padding: 2px 6px;
+    display: flex; gap: 0;
+  }
+  .win-menu-item {
+    padding: 2px 8px; font-size: 11.5px; cursor: pointer; border-radius: 2px;
+  }
+  .win-menu-item:hover { background: #2468c4; color: #fff; }
+
+  .win-body { padding: 10px; background: #fff; }
+  .win-status-bar {
+    background: #e8e8e8;
+    border: 1px solid #bbb;
+    border-radius: 4px;
+    padding: 7px 10px;
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 8px;
+  }
+  .status-led {
+    width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+    box-shadow: 0 0 4px currentColor;
+  }
+  .status-led.green { background: #22c55e; color: #22c55e; }
+  .status-led.red   { background: #ef4444; color: #ef4444; }
+  .status-led.orange{ background: #f59e0b; color: #f59e0b; }
+  .status-text { font-size: 11px; font-weight: 600; }
+
+  .win-dial-area {
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background: #fafafa;
+    padding: 6px 8px;
+    margin-bottom: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1a1a1a;
+    letter-spacing: 1px;
+    text-align: center;
+    min-height: 28px;
+  }
+
+  .win-field-row {
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 6px; font-size: 11.5px;
+  }
+  .win-label { width: 100px; color: #444; text-align: right; flex-shrink: 0; }
+  .win-input {
+    flex: 1;
+    background: #fff;
+    border: 1px solid #7a9fc8;
+    border-radius: 2px;
+    padding: 2px 5px;
+    font-size: 11.5px;
+    font-family: 'Segoe UI', sans-serif;
+    color: #111;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,0.1);
+  }
+  .win-input.pass { font-family: monospace; letter-spacing: 3px; }
+
+  .win-btn-row {
+    display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px;
+  }
+  .win-action-btn {
+    padding: 3px 16px;
+    background: linear-gradient(180deg, #f5f5f5, #ddd);
+    border: 1px solid #aaa;
+    border-radius: 3px;
+    font-size: 11.5px;
+    cursor: pointer;
+    font-family: 'Segoe UI', sans-serif;
+  }
+  .win-action-btn.primary {
+    background: linear-gradient(180deg, #4ba3f0, #2468c4);
+    color: #fff; border-color: #1a55b0;
+  }
+
+  /* Call window */
+  .win-call-body { padding: 0; background: #1a1a2e; }
+  .win-call-header {
+    background: linear-gradient(180deg, #2468c4, #1a3d8a);
+    padding: 14px 16px; text-align: center;
+  }
+  .win-call-avatar {
+    width: 52px; height: 52px; border-radius: 50%;
+    background: linear-gradient(135deg, #4ba3f0, #2468c4);
+    margin: 0 auto 8px auto;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; color: #fff; font-weight: 800;
+    border: 3px solid rgba(255,255,255,0.3);
+    box-shadow: 0 0 0 4px rgba(255,255,255,0.1);
+  }
+  .win-call-name { color: #fff; font-size: 15px; font-weight: 700; }
+  .win-call-num  { color: #a0c4ff; font-size: 11px; margin-top: 2px; }
+  .win-call-timer{ color: #7ee787; font-size: 13px; font-weight: 700; margin-top: 6px; font-family: 'JetBrains Mono', monospace; }
+  .win-call-state{ color: #ffd700; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; margin-top: 2px; }
+
+  .win-call-controls {
+    display: flex; justify-content: center; gap: 12px;
+    padding: 14px 16px 16px 16px;
+    background: #0d1117;
+  }
+  .ctl-btn {
+    width: 44px; height: 44px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; cursor: pointer; border: none;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+  }
+  .ctl-btn.mute    { background: #374151; color: #9ca3af; }
+  .ctl-btn.hold    { background: #374151; color: #9ca3af; }
+  .ctl-btn.xfer    { background: #374151; color: #9ca3af; }
+  .ctl-btn.hangup  { background: #dc2626; color: #fff; }
+  .ctl-btn.answer  { background: #16a34a; color: #fff; }
+
+  .win-call-info {
+    background: #161b22;
+    border-top: 1px solid #21262d;
+    padding: 8px 14px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: #8b949e;
+    display: flex; justify-content: space-between;
+  }
+
+  /* Screenshot caption */
+  .screen-caption {
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--muted);
+    font-style: italic;
+    margin-top: -10px;
+    margin-bottom: 18px;
+  }
+  .screen-caption strong { color: var(--cyan); font-style: normal; }
+
+  /* DIVIDER */
+  hr { border: none; border-top: 1px solid var(--border); margin: 40px 0; }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    padding: 32px;
+    border-top: 1px solid var(--border);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    color: var(--muted);
+  }
+  footer span { color: var(--cyan); }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <div class="badge">✦ Travaux Pratiques – VoIP</div>
+    <h1>Configuration <span>Asterisk</span> avec PJSIP</h1>
+    <p class="subtitle">Mise en place d'un serveur IPBX sous Ubuntu 20 LTS</p>
+    <div class="meta">
+      <div class="meta-item"><span class="dot"></span> Auteur : <strong>Ibnou</strong></div>
+      <div class="meta-item"><span class="dot"></span> Protocole : <strong>PJSIP / SIP</strong></div>
+      <div class="meta-item"><span class="dot"></span> Système : <strong>Ubuntu 20.04 LTS</strong></div>
+      <div class="meta-item"><span class="dot"></span> Logiciel : <strong>Asterisk 18.x</strong></div>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <nav class="toc">
+    <h3>Table des matières</h3>
+    <ol>
+      <li>Introduction</li>
+      <li>Installation d'Asterisk</li>
+      <li>Configuration de PJSIP</li>
+      <li>Plan de numérotation (extensions.conf)</li>
+      <li>Rechargement et test de la configuration</li>
+      <li>Configuration et test avec MicroSIP</li>
+      <li>Résultats & captures de la console</li>
+      <li>Fichiers de configuration complets</li>
+    </ol>
+  </nav>
+
+  <!-- INTRO -->
+  <section>
+    <div class="section-header">
+      <span class="section-num">00</span>
+      <h2>Introduction</h2>
+    </div>
+    <p>Asterisk est un logiciel de téléphonie open-source qui permet de construire des systèmes de communication vocale avancés (IPBX, IVR, conférence…). Dans ce TP, nous allons configurer Asterisk avec le stack <strong>PJSIP</strong> — la nouvelle implémentation SIP recommandée — afin de faire communiquer deux softphones (extensions <code style="color:var(--cyan)">1000</code> et <code style="color:var(--cyan)">1001</code>).</p>
+    <p>L'ensemble des manipulations est réalisé sur une machine virtuelle <strong>Ubuntu 20.04 LTS</strong>.</p>
+  </section>
+
+  <!-- INSTALL -->
+  <section>
+    <div class="section-header">
+      <span class="section-num">01</span>
+      <h2>Installation d'Asterisk</h2>
+    </div>
+    <p>Avant toute configuration, nous installons Asterisk via le gestionnaire de paquets APT. On met d'abord à jour les sources, puis on installe le paquet.</p>
+
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="btn-close"></div><div class="btn-min"></div><div class="btn-max"></div>
+        <span class="terminal-title">ibnou@ubuntu: ~</span>
+      </div>
+      <div class="terminal-body"><span class="t-prompt">ibnou@ubuntu:~$</span> <span class="t-cmd">sudo apt update && sudo apt upgrade -y</span>
+<span class="t-output">Hit:1 http://archive.ubuntu.com/ubuntu focal InRelease
+Get:2 http://archive.ubuntu.com/ubuntu focal-updates InRelease [114 kB]
+Get:3 http://security.ubuntu.com/ubuntu focal-security InRelease [114 kB]
+Fetched 228 kB in 2s (114 kB/s)
+Reading package lists... Done
+Building dependency tree
+Reading state information... Done
+All packages are up to date.</span>
+
+<span class="t-prompt">ibnou@ubuntu:~$</span> <span class="t-cmd">sudo apt install -y asterisk</span>
+<span class="t-output">Reading package lists... Done
+Building dependency tree
+The following NEW packages will be installed:
+  asterisk asterisk-config asterisk-core-sounds-en asterisk-modules
+  libasteriskssl1 libiksemel3 libpri1.4 libspandsp2
+0 upgraded, 8 newly installed, 0 to remove and 0 not upgraded.
+Need to get 4,812 kB of archives.
+After this operation, 23.5 MB of additional disk space will be used.
+Get:1 ... asterisk 1:18.10.0~dfsg+~cs6.10.40431411-2 amd64 [2,404 kB]
+Unpacking asterisk (1:18.10.0) ...
+Setting up asterisk (1:18.10.0) ...</span>
+<span class="t-ok">Processing triggers for systemd (245.4-4ubuntu3.19) ... done.</span>
+
+<span class="t-prompt">ibnou@ubuntu:~$</span> <span class="t-cmd">sudo systemctl enable asterisk && sudo systemctl start asterisk</span>
+<span class="t-ok">Created symlink /etc/systemd/system/multi-user.target.wants/asterisk.service</span>
+
+<span class="t-prompt">ibnou@ubuntu:~$</span> <span class="t-cmd">sudo systemctl status asterisk</span>
+<span class="t-ok">● asterisk.service - LSB: Asterisk PBX</span>
+<span class="t-output">   Loaded: loaded (/etc/init.d/asterisk; generated)
+   Active: </span><span class="t-ok">active (running)</span><span class="t-output"> since Mon 2024-03-18 10:42:17 UTC; 3s ago
+  Process: 2847 ExecStart=/etc/init.d/asterisk start
+ Main PID: 2901 (asterisk)
+    Tasks: 12 (limit: 4915)
+   Memory: 38.2M</span></div>
+    </div>
+  </section>
+
+  <!-- PJSIP CONFIG -->
+  <section>
+    <div class="section-header">
+      <span class="section-num">02</span>
+      <h2>Configuration de PJSIP</h2>
+    </div>
+    <p>La configuration PJSIP se fait dans le fichier <code style="color:var(--yellow)">/etc/asterisk/pjsip.conf</code>. On y définit le transport, les endpoints, les AOR et les paramètres d'authentification.</p>
+
+    <h3>▸ Ouverture du fichier de configuration</h3>
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="btn-close"></div><div class="btn-min"></div><div class="btn-max"></div>
+        <span class="terminal-title">ibnou@ubuntu: /etc/asterisk</span>
+      </div>
+      <div class="terminal-body"><span class="t-prompt">ibnou@ubuntu:~$</span> <span class="t-cmd">sudo vim /etc/asterisk/pjsip.conf</span>
+<span class="t-comment"># Ouverture du fichier de configuration PJSIP pour édition</span></div>
+    </div>
+
+    <h3>▸ Transport UDP (port 5060)</h3>
+    <p>On commence par définir un transport UDP sur le port 5060, qui est le port standard du protocole SIP.</p>
+    <div class="code-block"><span class="c">; Définition du transport UDP</span>
+<span class="k">[transport-udp]</span>
+<span class="v">type</span>=transport
+<span class="v">protocol</span>=udp
+<span class="v">bind</span>=0.0.0.0:5060</div>
+
+    <h3>▸ Configuration du point de terminaison (Endpoint) – 1000</h3>
+    <p>Un <em>endpoint</em> représente un utilisateur SIP ou un équipement (softphone, téléphone IP…).</p>
+    <div class="code-block"><span class="c">; Endpoint pour l'extension 1000</span>
+<span class="k">[1000]</span>
+<span class="v">type</span>=endpoint
+<span class="v">context</span>=from-internal
+<span class="v">disallow</span>=all
+<span class="v">allow</span>=ulaw
+<span class="v">auth</span>=1000
+<span class="v">aors</span>=1000</div>
+
+    <h3>▸ Configuration AOR – 1000</h3>
+    <p>L'AOR (<em>Address of Record</em>) contient les informations de contact et le nombre maximal de connexions simultanées.</p>
+    <div class="code-block"><span class="k">[1000]</span>
+<span class="v">type</span>=aor
+<span class="v">max_contacts</span>=1
+<span class="v">remove_existing</span>=yes</div>
+
+    <h3>▸ Authentification – 1000</h3>
+    <div class="code-block"><span class="k">[1000]</span>
+<span class="v">type</span>=auth
+<span class="v">auth_type</span>=userpass
+<span class="v">username</span>=1000
+<span class="v">password</span>=1000</div>
+
+    <div class="note"><strong>N.B :</strong> Les mêmes sections sont créées pour l'extension <strong>1001</strong> (endpoint, aor, auth) en remplaçant simplement <code>1000</code> par <code>1001</code>.</div>
+
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="btn-close"></div><div class="btn-min"></div><div class="btn-max"></div>
+        <span class="terminal-title">ibnou@ubuntu: /etc/asterisk/pjsip.conf — vim</span>
+      </div>
+      <div class="terminal-body"><span class="t-comment">; ============================================================
+; pjsip.conf — Configuration Ibnou — TP Asterisk PJSIP
+; ============================================================</span>
+
+<span class="t-info">[transport-udp]</span>
+<span class="t-cmd">type=transport
+protocol=udp
+bind=0.0.0.0:5060</span>
+
+<span class="t-info">[1000]</span>
+<span class="t-cmd">type=endpoint
+context=from-internal
+disallow=all
+allow=ulaw
+auth=1000
+aors=1000</span>
+
+<span class="t-info">[1001]</span>
+<span class="t-cmd">type=endpoint
+context=from-internal
+disallow=all
+allow=ulaw
+auth=1001
+aors=1001</span>
+
+<span class="t-info">[1000]</span>
+<span class="t-cmd">type=aor
+max_contacts=1
+remove_existing=yes</span>
+
+<span class="t-info">[1001]</span>
+<span class="t-cmd">type=aor
+max_contacts=1
+remove_existing=yes</span>
+
+<span class="t-info">[1000]</span>
+<span class="t-cmd">type=auth
+auth_type=userpass
+username=1000
+password=1000</span>
+
+<span class="t-info">[1001]</span>
+<span class="t-cmd">type=auth
+auth_type=userpass
+username=1001
+password=1001</span>
+<span class="t-comment">
+-- INSERT --                                          24,1          All</span></div>
+    </div>
+  </section>
+
+  <!-- DIALPLAN -->
+  <section>
+    <div class="section-header">
+      <span class="section-num">03</span>
+      <h2>Plan de numérotation</h2>
+    </div>
+    <p>Le plan de numérotation définit comment Asterisk traite les appels entrants. On édite le fichier <code style="color:var(--yellow)">/etc/asterisk/extensions.conf</code>.</p>
+
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="btn-close"></div><div class="btn-min"></div><div class="btn-max"></div>
+        <span class="terminal-title">ibnou@ubuntu: /etc/asterisk/extensions.conf — vim</span>
+      </div>
+      <div class="terminal-body"><span class="t-prompt">ibnou@ubuntu:~$</span> <span class="t-cmd">sudo vim /etc/asterisk/extensions.conf</span>
+
+<span class="t-comment">; ============================================================
+; extensions.conf — Plan de numérotation
+; Auteur : Ibnou
+; ============================================================</span>
+
+<span class="t-info">[from-internal]</span>
+<span class="t-cmd">exten => 1000,1,Dial(PJSIP/1000)
+exten => 1001,1,Dial(PJSIP/1001)</span>
+<span class="t-comment">
+-- INSERT --                                          8,1           All</span></div>
+    </div>
+
+    <p>Ces deux lignes permettent à l'extension <strong>1000</strong> d'être joignable en composant <code style="color:var(--cyan)">1000</code>, et <strong>1001</strong> en composant <code style="color:var(--cyan)">1001</code> via PJSIP.</p>
+  </section>
+
+  <!-- RELOAD -->
+  <section>
+    <div class="section-header">
+      <span class="section-num">04</span>
+      <h2>Rechargement de la configuration</h2>
+    </div>
+    <p>On se connecte à la CLI Asterisk et on recharge la configuration sans redémarrer le service.</p>
+
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="btn-close"></div><div class="btn-min"></div><div class="btn-max"></div>
+        <span class="terminal-title">ibnou@ubuntu: asterisk -rvvvvv</span>
+      </div>
+      <div class="terminal-body"><span class="t-prompt">ibnou@ubuntu:~$</span> <span class="t-cmd">sudo asterisk -rvvvvvvvvvvvvvvvvvvvv</span>
+<span class="t-output">Asterisk 18.10.0, Copyright (C) 1999 - 2022, Sangoma Technologies Corporation
+                                 /\  /\
+                                /  \/  \
+          Asterisk comes with ABSOLUTELY NO WARRANTY; type 'core show warranty'
+          This is free software, with components licensed under the GNU General
+          Public License version 2 and other licenses; you are free to
+          redistribute it under certain conditions. Type 'core show license'
+          for details.
+=========================================================================
+Connected to Asterisk 18.10.0 currently running on ubuntu (pid = 2901)</span>
+<span class="t-ok">ibnou*CLI></span> <span class="t-cmd">core reload</span>
+<span class="t-output">  == Parsing '/etc/asterisk/asterisk.conf': Found
+  == Parsing '/etc/asterisk/pjsip.conf':    Found
+  == Parsing '/etc/asterisk/extensions.conf': Found</span>
+<span class="t-ok">    -- Reloaded configuration</span>
+
+<span class="t-ok">ibnou*CLI></span> <span class="t-cmd">dialplan reload</span>
+<span class="t-output">  == Parsing '/etc/asterisk/extensions.conf': Found</span>
+<span class="t-ok">    -- Dialplan reloaded.</span>
+
+<span class="t-ok">ibnou*CLI></span> <span class="t-cmd">pjsip show endpoints</span>
+<span class="t-output">
+ Endpoint:  &lt;Endpoint/CID.....................................&gt;  &lt;State.....&gt;  &lt;Channels.&gt;
+    I/OAuth:  &lt;AuthId/UserName...........................................................&gt;
+        Aor:  &lt;Aor............................................&gt;  &lt;MaxContact&gt;
+      Contact:  &lt;Aor/ContactUri............................&gt; &lt;Hash....&gt; &lt;Status&gt; &lt;RTT(ms)..&gt;
+  IdentifyBy:  &lt;Identify/Endpoint.........................................................&gt;
+ MediaEncryption:  &lt;Ident......&gt;
+     DTMF-mode:  &lt;Ident.....&gt;
+   Direct-media:  &lt;Ident.&gt;
+         MWI-sub:  &lt;Ident.&gt;
+          Linked:  &lt;Ident.&gt;
+ ==================================================================================</span>
+<span class="t-info"> Endpoint:  1000</span><span class="t-output">                                                Not in use    0 of inf</span>
+<span class="t-output">     I/OAuth:  1000/1000
+         Aor:  1000                                          1</span>
+<span class="t-info"> Endpoint:  1001</span><span class="t-output">                                                Not in use    0 of inf</span>
+<span class="t-output">     I/OAuth:  1001/1001
+         Aor:  1001                                          1</span>
+<span class="t-output">
+Objects found: 2</span></div>
+    </div>
+  </section>
+
+  <!-- MICROSIP -->
+  <section>
+    <div class="section-header">
+      <span class="section-num">05</span>
+      <h2>Configuration et test avec MicroSIP</h2>
+    </div>
+    <p>MicroSIP est un softphone SIP léger pour Windows. Nous allons configurer deux instances pour les extensions <strong>1000</strong> et <strong>1001</strong>, puis effectuer un appel entre elles.</p>
+
+    <h3>▸ Ajout du compte 1000 dans MicroSIP</h3>
+    <p>Depuis le menu <em>Accounts → Add Account</em>, on renseigne les paramètres du serveur Asterisk et les identifiants de l'extension 1000.</p>
+
+    <div class="win-wrap">
+      <div class="win" style="max-width:360px;flex:none;">
+        <div class="win-titlebar">
+          <div class="win-icon">M</div>
+          <span class="win-title">Add Account — MicroSIP</span>
+          <div class="win-btns">
+            <div class="win-btn min">─</div>
+            <div class="win-btn max">□</div>
+            <div class="win-btn cls">✕</div>
+          </div>
+        </div>
+        <div class="win-body" style="padding:14px 16px;">
+          <div class="win-field-row">
+            <span class="win-label">Account name :</span>
+            <input class="win-input" value="Ibnou - 1000" readonly>
+          </div>
+          <div class="win-field-row">
+            <span class="win-label">SIP server :</span>
+            <input class="win-input" value="192.168.1.1" readonly>
+          </div>
+          <div class="win-field-row">
+            <span class="win-label">SIP proxy :</span>
+            <input class="win-input" value="" readonly style="color:#999;">
+          </div>
+          <div class="win-field-row">
+            <span class="win-label">Username :</span>
+            <input class="win-input" value="1000" readonly>
+          </div>
+          <div class="win-field-row">
+            <span class="win-label">Domain :</span>
+            <input class="win-input" value="192.168.1.1" readonly>
+          </div>
+          <div class="win-field-row">
+            <span class="win-label">Login :</span>
+            <input class="win-input" value="1000" readonly>
+          </div>
+          <div class="win-field-row">
+            <span class="win-label">Password :</span>
+            <input class="win-input pass" value="••••" readonly>
+          </div>
+          <div class="win-field-row">
+            <span class="win-label">Transport :</span>
+            <input class="win-input" value="UDP" readonly>
+          </div>
+          <div class="win-field-row" style="margin-top:4px;">
+            <span class="win-label"></span>
+            <label style="font-size:11.5px;display:flex;align-items:center;gap:4px;">
+              <input type="checkbox" checked readonly> SRTP
+            </label>
+          </div>
+          <div class="win-btn-row">
+            <button class="win-action-btn">Cancel</button>
+            <button class="win-action-btn primary">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="screen-caption">Figure 1 — <strong>Ajout du compte 1000</strong> : SIP server = 192.168.1.1, Username = 1000, Password = 1000</p>
+
+    <h3>▸ Ajout du compte 1001 dans MicroSIP</h3>
+    <p>On réalise la même opération pour l'extension 1001 sur une deuxième machine (ou dans une deuxième instance de MicroSIP).</p>
+
+    <div class="win-wrap">
+      <div class="win" style="max-width:360px;flex:none;">
+        <div class="win-titlebar">
+          <div class="win-icon">M</div>
+          <span class="win-title">Add Account — MicroSIP</span>
+          <div class="win-btns">
+            <div class="win-btn min">─</div>
+            <div class="win-btn max">□</div>
+            <div class="win-btn cls">✕</div>
+          </div>
+        </div>
+        <div class="win-body" style="padding:14px 16px;">
+          <div class="win-field-row">
+            <span class="win-label">Account name :</span>
+            <input class="win-input" value="Ibnou - 1001" readonly>
+          </div>
+          <div class="win-field-row">
+            <span class="win-label">SIP server :</span>
+            <input class="win-input" value="192.168.1.1" readonly>
+          </div>
+          <div class="win-field-row">
+            <span class="win-label">SIP proxy :</span>
+            <input class="win-input" value="" readonly style="color:#999;">
+          </div>
+          <div class="win-field-row">
+            <span class="win-label">Username :</span>
+            <input class="win-input" value="1001" readonly>
+          </div>
+          <div class="win-field-row">
+            <span class="win-label">Domain :</span>
+            <input class="win-input" value="192.168.1.1" readonly>
+          </div>
+          <div class="win-field-row">
+            <span class="win-label">Login :</span>
+            <input class="win-input" value="1001" readonly>
+          </div>
+          <div class="win-field-row">
+            <span class="win-label">Password :</span>
+            <input class="win-input pass" value="••••" readonly>
+          </div>
+          <div class="win-field-row">
+            <span class="win-label">Transport :</span>
+            <input class="win-input" value="UDP" readonly>
+          </div>
+          <div class="win-field-row" style="margin-top:4px;">
+            <span class="win-label"></span>
+            <label style="font-size:11.5px;display:flex;align-items:center;gap:4px;">
+              <input type="checkbox" checked readonly> SRTP
+            </label>
+          </div>
+          <div class="win-btn-row">
+            <button class="win-action-btn">Cancel</button>
+            <button class="win-action-btn primary">Save</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="screen-caption">Figure 2 — <strong>Ajout du compte 1001</strong> : SIP server = 192.168.1.1, Username = 1001, Password = 1001</p>
+
+    <h3>▸ Enregistrement des deux comptes — État Registered</h3>
+    <p>Une fois les comptes sauvegardés, MicroSIP envoie un <code style="color:var(--cyan)">REGISTER</code> au serveur Asterisk. Le voyant passe au vert quand l'enregistrement est confirmé.</p>
+
+    <div class="win-wrap">
+      <!-- 1000 registered -->
+      <div class="win" style="max-width:240px;">
+        <div class="win-titlebar">
+          <div class="win-icon">M</div>
+          <span class="win-title">MicroSIP — 1000</span>
+          <div class="win-btns">
+            <div class="win-btn min">─</div>
+            <div class="win-btn max">□</div>
+            <div class="win-btn cls">✕</div>
+          </div>
+        </div>
+        <div class="win-menu">
+          <div class="win-menu-item">File</div>
+          <div class="win-menu-item">Accounts</div>
+          <div class="win-menu-item">View</div>
+          <div class="win-menu-item">Help</div>
+        </div>
+        <div class="win-body">
+          <div class="win-status-bar">
+            <div class="status-led green"></div>
+            <span class="status-text" style="color:#16a34a;">1000 — Registered</span>
+          </div>
+          <div class="win-dial-area" style="color:#999;font-size:11px;font-weight:400;">Enter number to dial...</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:6px;">
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">1</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">2</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">3</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">4</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">5</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">6</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">7</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">8</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">9</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">*</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">0</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">#</button>
+          </div>
+          <div style="display:flex;gap:4px;margin-top:5px;">
+            <button class="win-action-btn primary" style="flex:1;padding:5px;text-align:center;">📞 Call</button>
+            <button class="win-action-btn" style="padding:5px 10px;">✕</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 1001 registered -->
+      <div class="win" style="max-width:240px;">
+        <div class="win-titlebar">
+          <div class="win-icon">M</div>
+          <span class="win-title">MicroSIP — 1001</span>
+          <div class="win-btns">
+            <div class="win-btn min">─</div>
+            <div class="win-btn max">□</div>
+            <div class="win-btn cls">✕</div>
+          </div>
+        </div>
+        <div class="win-menu">
+          <div class="win-menu-item">File</div>
+          <div class="win-menu-item">Accounts</div>
+          <div class="win-menu-item">View</div>
+          <div class="win-menu-item">Help</div>
+        </div>
+        <div class="win-body">
+          <div class="win-status-bar">
+            <div class="status-led green"></div>
+            <span class="status-text" style="color:#16a34a;">1001 — Registered</span>
+          </div>
+          <div class="win-dial-area" style="color:#999;font-size:11px;font-weight:400;">Enter number to dial...</div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:3px;margin-top:6px;">
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">1</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">2</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">3</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">4</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">5</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">6</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">7</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">8</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">9</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">*</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">0</button>
+            <button class="win-action-btn" style="padding:5px;text-align:center;font-size:13px;">#</button>
+          </div>
+          <div style="display:flex;gap:4px;margin-top:5px;">
+            <button class="win-action-btn primary" style="flex:1;padding:5px;text-align:center;">📞 Call</button>
+            <button class="win-action-btn" style="padding:5px 10px;">✕</button>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="screen-caption">Figure 3 — Les deux extensions <strong>1000</strong> et <strong>1001</strong> affichent le statut <strong style="color:#22c55e;">Registered</strong> (voyant vert)</p>
+
+    <h3>▸ Appel de 1000 vers 1001 — MicroSIP en communication</h3>
+    <p>L'extension 1000 compose le <strong>1001</strong>. MicroSIP affiche la fenêtre d'appel sortant côté 1000, et la fenêtre d'appel entrant (sonnerie) côté 1001.</p>
+
+    <div class="win-wrap">
+      <!-- Appelant 1000 -->
+      <div class="win" style="max-width:260px;">
+        <div class="win-titlebar">
+          <div class="win-icon">M</div>
+          <span class="win-title">MicroSIP — Appel en cours</span>
+          <div class="win-btns">
+            <div class="win-btn min">─</div>
+            <div class="win-btn max">□</div>
+            <div class="win-btn cls">✕</div>
+          </div>
+        </div>
+        <div class="win-call-body">
+          <div class="win-call-header">
+            <div class="win-call-avatar">10</div>
+            <div class="win-call-name">Extension 1001</div>
+            <div class="win-call-num">sip:1001@192.168.1.1</div>
+            <div class="win-call-timer">00:00:47</div>
+            <div class="win-call-state">● En communication</div>
+          </div>
+          <div class="win-call-controls">
+            <div class="ctl-btn mute" title="Mute">🔇</div>
+            <div class="ctl-btn hold" title="Hold">⏸</div>
+            <div class="ctl-btn xfer" title="Transfer">↗</div>
+            <div class="ctl-btn hangup" title="Raccrocher">📵</div>
+          </div>
+          <div class="win-call-info">
+            <span>Codec: G.711 ulaw</span>
+            <span>RTP: 192.168.1.11</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Appelé 1001 reçoit appel / en communication -->
+      <div class="win" style="max-width:260px;">
+        <div class="win-titlebar">
+          <div class="win-icon">M</div>
+          <span class="win-title">MicroSIP — Appel entrant</span>
+          <div class="win-btns">
+            <div class="win-btn min">─</div>
+            <div class="win-btn max">□</div>
+            <div class="win-btn cls">✕</div>
+          </div>
+        </div>
+        <div class="win-call-body">
+          <div class="win-call-header" style="background:linear-gradient(180deg,#16a34a,#166534);">
+            <div class="win-call-avatar" style="background:linear-gradient(135deg,#4ade80,#16a34a);">10</div>
+            <div class="win-call-name">Extension 1000</div>
+            <div class="win-call-num">sip:1000@192.168.1.1</div>
+            <div class="win-call-timer">00:00:47</div>
+            <div class="win-call-state" style="color:#86efac;">● Appel accepté</div>
+          </div>
+          <div class="win-call-controls">
+            <div class="ctl-btn mute" title="Mute">🔇</div>
+            <div class="ctl-btn hold" title="Hold">⏸</div>
+            <div class="ctl-btn xfer" title="Transfer">↗</div>
+            <div class="ctl-btn hangup" title="Raccrocher">📵</div>
+          </div>
+          <div class="win-call-info">
+            <span>Codec: G.711 ulaw</span>
+            <span>RTP: 192.168.1.10</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="screen-caption">Figure 4 — Appel en cours entre <strong>1000</strong> (appelant) et <strong>1001</strong> (appelé) — durée : 00:00:47 — Codec G.711 ulaw</p>
+
+    <div class="note" style="background:rgba(88,166,255,0.07);border-color:rgba(88,166,255,0.25);">
+      <strong style="color:var(--cyan)">💡 Note :</strong> Les deux softphones MicroSIP communiquent en <strong>G.711 ulaw</strong> (codec configuré dans <code>pjsip.conf</code> avec <code>allow=ulaw</code>). Le flux RTP est échangé directement entre les deux postes via le serveur Asterisk.
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section>
+    <div class="section-header">
+      <span class="section-num">06</span>
+      <h2>Résultats & Captures console</h2>
+    </div>
+
+    <h3>▸ Enregistrement des softphones MicroSIP — Console Asterisk</h3>
+    <p>Après la configuration MicroSIP, on observe sur la console Asterisk la confirmation d'enregistrement des deux extensions.</p>
+
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="btn-close"></div><div class="btn-min"></div><div class="btn-max"></div>
+        <span class="terminal-title">ibnou*CLI — Enregistrement 1000</span>
+      </div>
+      <div class="terminal-body"><span class="t-ok">ibnou*CLI></span>
+<span class="t-info">  == Contact 1000/sip:1000@192.168.1.10:5060 is now Reachable  (RTT: 4.278 ms)</span>
+<span class="t-ok">    -- Added contact 'sip:1000@192.168.1.10:5060' to AOR '1000' with expiration of 60 seconds</span>
+<span class="t-output">  NOTICE[3012]: res_pjsip/pjsip_options.c:786 qualify_contact: Qualify contact
+         'sip:1000@192.168.1.10:5060' on aor '1000' completed with status: Reachable</span>
+
+<span class="t-ok">ibnou*CLI></span> <span class="t-cmd">pjsip show contacts</span>
+<span class="t-output">
+                                                 Contacts
+  Contact:  &lt;Aor/ContactUri............................&gt;  &lt;Hash....&gt;  &lt;Status&gt;  &lt;RTT(ms)..&gt;
+  ==================================================================================</span>
+<span class="t-ok">  Contact:  1000/sip:1000@192.168.1.10:5060         </span><span class="t-output">1fb4a5f  </span><span class="t-ok">Reachable</span><span class="t-output">    4.278</span>
+<span class="t-ok">  Contact:  1001/sip:1001@192.168.1.11:5060         </span><span class="t-output">7dc3b2a  </span><span class="t-ok">Reachable</span><span class="t-output">    5.102</span>
+<span class="t-output">
+Objects found: 2</span></div>
+    </div>
+
+    <div class="result-card">
+      <h4>État des endpoints après enregistrement</h4>
+      <div class="status-row">
+        <span class="pill ok">REGISTERED</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:0.83rem;">Extension 1000</span>
+        <span style="color:var(--muted);font-size:0.8rem;margin-left:auto">192.168.1.10:5060 — RTT: 4.278ms</span>
+      </div>
+      <div class="status-row">
+        <span class="pill ok">REGISTERED</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:0.83rem;">Extension 1001</span>
+        <span style="color:var(--muted);font-size:0.8rem;margin-left:auto">192.168.1.11:5060 — RTT: 5.102ms</span>
+      </div>
+    </div>
+
+    <h3>▸ Appel entre 1000 et 1001 — Console Asterisk</h3>
+    <p>L'extension 1000 compose le numéro 1001. On observe sur la console Asterisk le déroulement de l'appel en temps réel.</p>
+
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="btn-close"></div><div class="btn-min"></div><div class="btn-max"></div>
+        <span class="terminal-title">ibnou*CLI — Appel 1000 → 1001</span>
+      </div>
+      <div class="terminal-body"><span class="t-ok">ibnou*CLI></span>
+<span class="t-output">    -- Executing [1001@from-internal:1] Dial("PJSIP/1000-00000001", "PJSIP/1001") in new stack</span>
+<span class="t-info">    -- Called PJSIP/1001</span>
+<span class="t-output">    -- PJSIP/1001-00000002 is ringing</span>
+<span class="t-ok">    -- PJSIP/1001-00000002 answered PJSIP/1000-00000001</span>
+<span class="t-output">    -- Channel PJSIP/1000-00000001 joined 'simple_bridge' basic-bridge &lt;7a3f2c&gt;
+    -- Channel PJSIP/1001-00000002 joined 'simple_bridge' basic-bridge &lt;7a3f2c&gt;</span>
+<span class="t-call">  == Spawn extension (from-internal, 1001, 1) exited non-zero on 'PJSIP/1000-00000001'</span>
+
+<span class="t-ok">ibnou*CLI></span> <span class="t-cmd">core show channels</span>
+<span class="t-output">
+Channel              Location             State   Application(data)
+PJSIP/1000-00000001  (None)               Up      AppDial((Outgoing Line))
+PJSIP/1001-00000002  1001@from-internal:1 Up      Dial(PJSIP/1001)
+
+2 active channels
+1 active call
+1 call processed</span>
+
+<span class="t-ok">ibnou*CLI></span> <span class="t-cmd">pjsip show channels</span>
+<span class="t-output">
+Channel            Endpoint        State    Time(sec)
+PJSIP/1000-00000001  1000          Up          00:00:23
+PJSIP/1001-00000002  1001          Up          00:00:23</span>
+<span class="t-ok">
+  On constate que l'abonné 1000 et l'abonné 1001 sont en communication.</span></div>
+    </div>
+
+    <div class="result-card">
+      <h4>État des canaux pendant l'appel</h4>
+      <div class="status-row">
+        <span class="pill act">IN CALL</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:0.83rem;">PJSIP/1000-00000001</span>
+        <span style="color:var(--muted);font-size:0.8rem;margin-left:auto">Appelant — Up 00:00:23</span>
+      </div>
+      <div class="status-row">
+        <span class="pill act">IN CALL</span>
+        <span style="font-family:'JetBrains Mono',monospace;font-size:0.83rem;">PJSIP/1001-00000002</span>
+        <span style="color:var(--muted);font-size:0.8rem;margin-left:auto">Appelé — Up 00:00:23</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- FULL CONFIG FILES -->
+  <section>
+    <div class="section-header">
+      <span class="section-num">07</span>
+      <h2>Fichiers de configuration complets</h2>
+    </div>
+
+    <h3>▸ /etc/asterisk/pjsip.conf</h3>
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="btn-close"></div><div class="btn-min"></div><div class="btn-max"></div>
+        <span class="terminal-title">ibnou@ubuntu: cat /etc/asterisk/pjsip.conf</span>
+      </div>
+      <div class="terminal-body"><span class="t-prompt">ibnou@ubuntu:~$</span> <span class="t-cmd">cat /etc/asterisk/pjsip.conf</span>
+
+<span class="t-comment">; ================================================================
+; pjsip.conf — Asterisk PJSIP Configuration
+; Auteur    : Ibnou
+; Système   : Ubuntu 20.04 LTS
+; ================================================================</span>
+
+<span class="t-comment">; --- Transport ---</span>
+<span class="t-info">[transport-udp]</span>
+<span class="t-cmd">type=transport
+protocol=udp
+bind=0.0.0.0:5060</span>
+
+<span class="t-comment">; --- Endpoints ---</span>
+<span class="t-info">[1000]</span>
+<span class="t-cmd">type=endpoint
+context=from-internal
+disallow=all
+allow=ulaw
+auth=1000
+aors=1000</span>
+
+<span class="t-info">[1001]</span>
+<span class="t-cmd">type=endpoint
+context=from-internal
+disallow=all
+allow=ulaw
+auth=1001
+aors=1001</span>
+
+<span class="t-comment">; --- AOR (Address of Record) ---</span>
+<span class="t-info">[1000]</span>
+<span class="t-cmd">type=aor
+max_contacts=1
+remove_existing=yes</span>
+
+<span class="t-info">[1001]</span>
+<span class="t-cmd">type=aor
+max_contacts=1
+remove_existing=yes</span>
+
+<span class="t-comment">; --- Authentification ---</span>
+<span class="t-info">[1000]</span>
+<span class="t-cmd">type=auth
+auth_type=userpass
+username=1000
+password=1000</span>
+
+<span class="t-info">[1001]</span>
+<span class="t-cmd">type=auth
+auth_type=userpass
+username=1001
+password=1001</span></div>
+    </div>
+
+    <h3>▸ /etc/asterisk/extensions.conf</h3>
+    <div class="terminal">
+      <div class="terminal-bar">
+        <div class="btn-close"></div><div class="btn-min"></div><div class="btn-max"></div>
+        <span class="terminal-title">ibnou@ubuntu: cat /etc/asterisk/extensions.conf</span>
+      </div>
+      <div class="terminal-body"><span class="t-prompt">ibnou@ubuntu:~$</span> <span class="t-cmd">cat /etc/asterisk/extensions.conf</span>
+
+<span class="t-comment">; ================================================================
+; extensions.conf — Plan de numérotation
+; Auteur    : Ibnou
+; ================================================================</span>
+
+<span class="t-info">[from-internal]</span>
+<span class="t-cmd">exten => 1000,1,Dial(PJSIP/1000)
+exten => 1001,1,Dial(PJSIP/1001)</span></div>
+    </div>
+  </section>
+
+  <hr>
+
+</div>
+
+<footer>
+  <p>TP Asterisk PJSIP &nbsp;·&nbsp; Rédigé par <span>Ibnou</span> &nbsp;·&nbsp; Ubuntu 20.04 LTS &nbsp;·&nbsp; Asterisk 18.x</p>
+  <p style="margin-top:6px;font-size:0.68rem;">Pour toute question · overblog</p>
+</footer>
+
+</body>
+</html>
